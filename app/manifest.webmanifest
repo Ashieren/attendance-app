@@ -1,0 +1,14 @@
+{
+  "name": "3DMania Attendance",
+  "short_name": "3DMania Time",
+  "description": "Clock in and out with a photo and the daily checklist.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12201F",
+  "theme_color": "#12201F",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
