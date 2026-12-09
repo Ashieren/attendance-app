@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#12201F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>3DMania Attendance &amp; Daily Checklist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --plate:#EBEFED; --paper:#FFFFFF; --field:#F6F8F7; --text:#12201F; --mute:#566664;
+    --line:#D2DAD8; --box:#7C8D8A; --head:#12201F; --head-fg:#FFFFFF;
+    --in:#0A7F7A; --on-in:#FFFFFF; --in-soft:#DCF1EF;
+    --out:#B45F06; --on-out:#FFFFFF; --bad:#B3261E;
+    --font:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --plate:#0B1110; --paper:#141D1C; --field:#101817; --text:#E6EEED; --mute:#9AAAA8;
+      --line:#26332F; --box:#5F716E; --head:#1F302E; --head-fg:#FFFFFF;
+      --in:#2BB7AF; --on-in:#06201E; --in-soft:#12312F;
+      --out:#E69A3A; --on-out:#2A1700; --bad:#F2877F;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--plate); color:var(--text); font:400 16px/1.45 var(--font); }
+  .wrap { max-width:480px; margin:0 auto; padding:20px 14px 28px; }
+
+  /* Header: brand, live clock, printed-layers vase */
+  .hero { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding:4px 6px 20px; }
+  .brand { margin:0; font-size:1.05rem; font-weight:800; letter-spacing:.005em; }
+  .tag { margin:1px 0 0; color:var(--mute); font-size:.9rem; }
+  .clock { margin:20px 0 2px; font-size:clamp(2.2rem,11vw,3.2rem); font-weight:800; line-height:1;
+           letter-spacing:-.025em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .clock .ampm { font-size:.38em; font-weight:700; letter-spacing:0; margin-left:.45em; color:var(--mute); }
+  .date { margin:0; color:var(--mute); }
+  .layers { display:flex; flex-direction:column; align-items:center; gap:2px; width:76px; flex:none; padding-bottom:4px; }
+  .layers i { display:block; height:3px; border-radius:2px; background:var(--in);
+              animation:lay .5s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes lay { from { transform:scaleX(0); opacity:0; } }
+
+  /* The sheet */
+  .form { background:var(--paper); border-radius:22px; padding:20px 18px 0;
+          box-shadow:0 1px 0 var(--line), 0 14px 34px -20px rgba(18,32,31,.45); }
+  .lbl { display:block; font-weight:650; font-size:.93rem; margin:16px 0 6px; }
+  .lbl.first { margin-top:0; }
+  .lbl small { font-weight:400; color:var(--mute); font-size:.88rem; }
+  input[type=text], input[type=email], textarea {
+    width:100%; padding:13px 14px; font:inherit; color:inherit; background:var(--field);
+    border:1.5px solid var(--line); border-radius:10px; transition:border-color .15s; }
+  input[type=text]:focus-visible, input[type=email]:focus-visible, textarea:focus-visible {
+    outline:2px solid var(--in); outline-offset:1px; border-color:var(--in); }
+  textarea { min-height:68px; resize:vertical; }
+  ::placeholder { color:var(--mute); opacity:.8; }
+
+  /* Clock In / Clock Out */
+  .seg { position:relative; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .seg input { position:absolute; opacity:0; pointer-events:none; }
+  .seg .opt { display:flex; align-items:center; justify-content:center; gap:10px; min-height:62px;
+              border:1.5px solid var(--line); border-radius:16px; background:var(--field);
+              font-weight:700; cursor:pointer; transition:background .15s, border-color .15s, color .15s; }
+  .seg .opt svg { width:22px; height:22px; flex:none; }
+  .seg input[value=IN]:checked + .opt  { background:var(--in);  border-color:var(--in);  color:var(--on-in); }
+  .seg input[value=OUT]:checked + .opt { background:var(--out); border-color:var(--out); color:var(--on-out); }
+  .seg input:focus-visible + .opt { outline:2px solid var(--text); outline-offset:2px; }
+
+  /* Checklist and production panels */
+  #checklists, #production { margin-top:4px; }
+  .cl { border:1.5px solid var(--line); border-radius:14px; margin-top:16px; overflow:hidden; background:var(--paper); }
+  .cl.invalid { border-color:var(--bad); }
+  .cl-head { display:flex; align-items:center; justify-content:space-between; gap:12px;
+             background:var(--head); color:var(--head-fg); padding:12px 14px; font-weight:700; }
+  .cl-title { min-width:0; }
+  .cl-count { flex:none; font-size:.82rem; font-weight:650; padding:3px 10px; border-radius:99px;
+              background:rgba(255,255,255,.16); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .cl.done .cl-count { background:var(--in); color:var(--on-in); }
+  .cl-body { padding:2px 14px 10px; }
+  .cl-desc { margin:12px 0 0; color:var(--mute); font-size:.9rem; }
+  .cl-q { font-weight:700; margin:12px 0 2px; }
+  .cl-q .req { color:var(--bad); margin-left:4px; }
+  .cl-item { display:flex; gap:12px; align-items:flex-start; padding:11px 0; cursor:pointer; }
+  .cl-q + .cl-item { border-top:0; }
+  .cl-item + .cl-item { border-top:1px solid var(--line); }
+  .cl-item input { appearance:none; -webkit-appearance:none; flex:none; width:24px; height:24px; margin:0;
+                   border:2px solid var(--box); border-radius:7px; background:var(--field);
+                   display:grid; place-content:center; cursor:pointer; transition:background .12s, border-color .12s; }
+  .cl-item input::after { content:''; width:11px; height:6px; border-left:3px solid var(--on-in); border-bottom:3px solid var(--on-in);
+                          transform:translateY(-1px) rotate(-45deg) scale(0); transition:transform .12s; }
+  .cl-item input:checked { background:var(--in); border-color:var(--in); }
+  .cl-item input:checked::after { transform:translateY(-1px) rotate(-45deg) scale(1); }
+  .cl-item input:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+  .cl-item span { padding-top:1px; }
+  .cl-item input:checked + span { color:var(--mute); }
+  .cl-all { background:none; border:0; color:var(--in); font:inherit; font-size:.9rem; font-weight:650;
+            padding:8px 0 2px; cursor:pointer; }
+  .cl-all:focus-visible { outline:2px solid var(--text); outline-offset:2px; border-radius:4px; }
+
+  .pr-cap { margin:12px 0 10px; color:var(--mute); font-size:.9rem; }
+  .pr-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding-bottom:6px; }
+  .pr-row .cl-q { margin:0 0 6px; font-size:.95rem; }
+  .pr-row input { text-align:center; font-size:1.2rem; font-weight:700; padding:12px 6px; }
+  .pr-row.invalid input { border-color:var(--bad); }
+
+  /* Photo */
+  .drop { display:flex; align-items:center; gap:14px; padding:14px; border:1.5px dashed var(--in);
+          border-radius:14px; background:color-mix(in srgb, var(--in) 7%, transparent); }
+  .drop img { width:76px; height:76px; object-fit:cover; border-radius:10px; border:1px solid var(--line); display:none; }
+  .vh { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
+  .filebtn { display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:10px;
+             background:var(--in); color:var(--on-in); font-weight:700; cursor:pointer; }
+  .filebtn svg { width:20px; height:20px; flex:none; }
+  #file:focus-visible + .filebtn { outline:2px solid var(--text); outline-offset:2px; }
+  .meta { margin-top:6px; color:var(--mute); font-size:.85rem; }
+
+  /* Pinned submit bar */
+  .bar { position:sticky; bottom:0; margin:22px -18px 0; padding:14px 18px calc(14px + env(safe-area-inset-bottom));
+         background:linear-gradient(to top, var(--paper) 80%, transparent); border-radius:0 0 22px 22px; }
+  .msg { display:none; margin:0 0 10px; padding:11px 13px; border-radius:12px; font-size:.95rem; border:1.5px solid; }
+  .msg.ok  { display:block; background:var(--in-soft); border-color:var(--in); }
+  .msg.err { display:block; background:color-mix(in srgb, var(--bad) 12%, var(--paper)); border-color:var(--bad); }
+  .msg .warn { margin-top:6px; color:var(--out); font-weight:650; }
+  .submit { width:100%; padding:16px; border:0; border-radius:14px; font:inherit; font-weight:800; font-size:1.05rem;
+            background:var(--head); color:var(--head-fg); cursor:pointer; transition:background .15s, transform .08s; }
+  .form[data-action=IN]  .submit { background:var(--in);  color:var(--on-in); }
+  .form[data-action=OUT] .submit { background:var(--out); color:var(--on-out); }
+  .submit:active { transform:scale(.99); }
+  .submit:disabled { opacity:.6; cursor:not-allowed; }
+  .submit:focus-visible { outline:3px solid var(--text); outline-offset:2px; }
+
+
+  .form[hidden] { display:none; }
+  .boot { background:var(--paper); border-radius:22px; padding:20px 18px; box-shadow:0 1px 0 var(--line), 0 14px 34px -20px rgba(18,32,31,.45); }
+  .boot h2 { margin:0 0 6px; font-size:1.2rem; } .boot p { margin:0; color:var(--mute); }
+  .boot button { margin-top:14px; padding:12px 18px; border:0; border-radius:12px; background:var(--in); color:var(--on-in); font:inherit; font-weight:700; cursor:pointer; }
+  /* One question at a time */
+  .prog { display:flex; align-items:center; gap:12px; margin:0 0 18px; color:var(--mute); font-size:.88rem; font-weight:650; }
+  .prog span { flex:none; font-variant-numeric:tabular-nums; }
+  .track { flex:1; height:5px; border-radius:3px; background:var(--line); overflow:hidden; }
+  .track i { display:block; height:100%; width:0; background:var(--in); border-radius:3px; transition:width .25s ease; }
+  .step { display:none; }
+  .step.on { display:block; animation:stepin .22s ease both; }
+  @keyframes stepin { from { opacity:0; transform:translateX(14px); } }
+  .step > .lbl:first-child { margin:0 0 12px; font-size:1.3rem; line-height:1.25; font-weight:750; }
+  .cl.step { margin-top:0; }
+  .bar-row { display:flex; gap:10px; }
+  .back { flex:none; padding:16px 20px; border:1.5px solid var(--line); border-radius:14px; background:var(--paper);
+          color:var(--text); font:inherit; font-weight:650; cursor:pointer; }
+  .back[hidden] { display:none; }
+  .back:focus-visible { outline:3px solid var(--text); outline-offset:2px; }
+  .bar-row .submit { flex:1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .layers i, .step.on { animation:none; }
+    * { transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1 class="brand">3DMania Solution</h1>
+      <p class="tag">Attendance and daily checklist</p>
+      <p class="clock" id="clock">--:--:--</p>
+      <p class="date" id="date"></p>
+    </div>
+    <div class="layers" id="layers" aria-hidden="true"></div>
+  </header>
+
+  <div class="boot" id="boot"><h2>Loading...</h2><p>Getting today's checklists.</p></div>
+
+  <form class="form" id="form" autocomplete="off" novalidate data-action="" hidden>
+    <div class="prog"><span id="progText">Question 1</span><div class="track"><i id="progBar"></i></div></div>
+
+    <div class="step" id="sName">
+      <label class="lbl" for="name">What is your name?</label>
+      <input type="text" id="name" list="names" placeholder="Full name" required>
+      <datalist id="names"></datalist>
+    </div>
+
+    <div class="step" id="sEmail">
+      <label class="lbl" for="email">What is your email?</label>
+      <input type="email" id="email" placeholder="name@example.com" inputmode="email" required>
+    </div>
+
+    <div class="step" id="sDesig">
+      <label class="lbl" for="designation">What is your designation?</label>
+      <input type="text" id="designation" placeholder="e.g. Assembly" required>
+    </div>
+
+    <div class="step" id="sAction">
+      <span class="lbl" id="actionLbl">Are you clocking in or out?</span>
+      <div class="seg" role="radiogroup" aria-labelledby="actionLbl">
+        <input type="radio" name="action" id="aIn" value="IN" required>
+        <label class="opt" for="aIn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+          Clock In
+        </label>
+        <input type="radio" name="action" id="aOut" value="OUT">
+        <label class="opt" for="aOut">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+          Clock Out
+        </label>
+      </div>
+    </div>
+
+    <div id="checklists"></div>
+    <div id="production"></div>
+
+    <div class="step" id="sPhoto">
+      <span class="lbl" id="photoLbl">Add your photo <small>(max 10 MB)</small></span>
+      <div class="photo drop">
+        <img id="preview" alt="Photo preview">
+        <div>
+          <input type="file" id="file" class="vh" accept="image/*">
+          <label class="filebtn" for="file" id="fileLabel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            Take or choose photo
+          </label>
+          <div class="meta" id="fileMeta"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" id="sNotes">
+      <label class="lbl" for="notes">Any notes? <small>(optional)</small></label>
+      <textarea id="notes" maxlength="500"></textarea>
+    </div>
+
+    <div class="bar">
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+      <div class="bar-row">
+        <button class="back" id="back" type="button" hidden>Back</button>
+        <button class="submit" id="btn" type="submit">Next</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+  var MAX = 10 * 1024 * 1024;
+  var EMPLOYEES = [], CHECKLISTS = [], CHECKLIST_ACTIONS = [], PRODUCTION = [], PRODUCTION_ACTIONS = [];
+  var photo = null; // {base64, mimeType, size}
+  var formEl = document.getElementById('form');
+  var btn = document.getElementById('btn');
+
+  function boot() {
+
+  // Printed-layers vase: built from the bottom up, once
+  (function () {
+    var w = [30, 34, 40, 48, 58, 70, 82, 90, 94, 92, 86, 78, 70, 66], box = document.getElementById('layers');
+    w.forEach(function (p, i) {
+      var b = document.createElement('i');
+      b.style.width = p + '%';
+      b.style.opacity = (0.5 + 0.5 * (i / (w.length - 1))).toFixed(2);
+      b.style.animationDelay = ((w.length - 1 - i) * 45) + 'ms';
+      box.appendChild(b);
+    });
+  })();
+
+  // Live clock (display only; the server records the official time)
+  function tick() {
+    var d = new Date();
+    var t = d.toLocaleTimeString('en-PH', {hour12:true}), m = /^(.*?)\s*([ap]\.?m\.?)$/i.exec(t), c = document.getElementById('clock');
+    c.textContent = m ? m[1] : t;
+    if (m) { var ap = document.createElement('span'); ap.className = 'ampm'; ap.textContent = m[2].replace(/\./g, '').toUpperCase(); c.appendChild(ap); }
+    document.getElementById('date').textContent  = d.toLocaleDateString('en-PH', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  }
+  tick(); setInterval(tick, 1000);
+
+  // Remember details on this device
+  var nameEl = document.getElementById('name');
+  var emailEl = document.getElementById('email'), desigEl = document.getElementById('designation');
+  try {
+    nameEl.value = localStorage.getItem('att_name') || '';
+    emailEl.value = localStorage.getItem('att_email') || '';
+    desigEl.value = localStorage.getItem('att_desig') || '';
+  } catch (e) {}
+  EMPLOYEES.forEach(function (n) {
+    var o = document.createElement('option'); o.value = n; document.getElementById('names').appendChild(o);
+  });
+
+  // Daily checklist panels
+  var clWrap = document.getElementById('checklists');
+  function setCount(sec) {
+    var boxes = sec.querySelectorAll('input[type=checkbox]'), n = 0;
+    Array.prototype.forEach.call(boxes, function (b) { if (b.checked) n++; });
+    sec.querySelector('.cl-count').textContent = n + ' of ' + boxes.length;
+    sec.classList.toggle('done', n === boxes.length);
+  }
+  CHECKLISTS.forEach(function (c) {
+    var sec = document.createElement('section'); sec.className = 'cl step'; sec.setAttribute('data-id', c.id);
+    var head = document.createElement('div'); head.className = 'cl-head';
+    var title = document.createElement('span'); title.className = 'cl-title'; title.textContent = 'Daily Checklist: ' + c.title;
+    var count = document.createElement('span'); count.className = 'cl-count';
+    head.appendChild(title); head.appendChild(count);
+    var body = document.createElement('div'); body.className = 'cl-body';
+    var desc = document.createElement('p'); desc.className = 'cl-desc'; desc.textContent = 'See through as follows:';
+    var q = document.createElement('div'); q.className = 'cl-q'; q.textContent = c.question;
+    var req = document.createElement('span'); req.className = 'req'; req.textContent = '*'; q.appendChild(req);
+    body.appendChild(desc); body.appendChild(q);
+    c.items.forEach(function (text) {
+      var lab = document.createElement('label'); lab.className = 'cl-item';
+      var cb = document.createElement('input'); cb.type = 'checkbox';
+      cb.addEventListener('change', function () { sec.classList.remove('invalid'); setCount(sec); });
+      var sp = document.createElement('span'); sp.textContent = text;
+      lab.appendChild(cb); lab.appendChild(sp); body.appendChild(lab);
+    });
+    var all = document.createElement('button'); all.type = 'button'; all.className = 'cl-all'; all.textContent = 'Select all';
+    all.addEventListener('click', function () {
+      var boxes = sec.querySelectorAll('input[type=checkbox]');
+      var everyOn = Array.prototype.every.call(boxes, function (b) { return b.checked; });
+      Array.prototype.forEach.call(boxes, function (b) { b.checked = !everyOn; });
+      sec.classList.remove('invalid'); setCount(sec);
+      all.textContent = everyOn ? 'Select all' : 'Clear all';
+    });
+    body.appendChild(all);
+    sec.appendChild(head); sec.appendChild(body); clWrap.appendChild(sec);
+    setCount(sec);
+  });
+
+  // Total Production panel (number of packs per courier)
+  var prWrap = document.getElementById('production');
+  var prSec, prCount;
+  function updatePacks() {
+    var sum = 0, filled = 0;
+    Array.prototype.forEach.call(prWrap.querySelectorAll('input'), function (i) {
+      if (/^\d+$/.test(i.value)) { sum += parseInt(i.value, 10); filled++; }
+    });
+    prCount.textContent = sum + (sum === 1 ? ' pack' : ' packs');
+    prSec.classList.toggle('done', filled === PRODUCTION.length);
+  }
+  (function () {
+    prSec = document.createElement('section'); prSec.className = 'cl step';
+    var head = document.createElement('div'); head.className = 'cl-head';
+    var title = document.createElement('span'); title.className = 'cl-title'; title.textContent = 'Total Production';
+    prCount = document.createElement('span'); prCount.className = 'cl-count';
+    head.appendChild(title); head.appendChild(prCount);
+    var body = document.createElement('div'); body.className = 'cl-body';
+    var cap = document.createElement('p'); cap.className = 'pr-cap'; cap.textContent = 'Number of packs for each courier (0 if none).';
+    var grid = document.createElement('div'); grid.className = 'pr-grid';
+    PRODUCTION.forEach(function (p) {
+      var row = document.createElement('div'); row.className = 'pr-row';
+      var q = document.createElement('div'); q.className = 'cl-q'; q.textContent = p.label;
+      var req = document.createElement('span'); req.className = 'req'; req.textContent = '*'; q.appendChild(req);
+      var inp = document.createElement('input'); inp.type = 'text'; inp.setAttribute('inputmode', 'numeric');
+      inp.setAttribute('autocomplete', 'off'); inp.placeholder = '0'; inp.setAttribute('data-id', p.id);
+      inp.setAttribute('aria-label', p.label + ' number of packs');
+      inp.addEventListener('input', function () {
+        inp.value = inp.value.replace(/\D+/g, ''); row.classList.remove('invalid'); updatePacks();
+      });
+      row.appendChild(q); row.appendChild(inp); grid.appendChild(row);
+    });
+    body.appendChild(cap); body.appendChild(grid);
+    prSec.appendChild(head); prSec.appendChild(body); prWrap.appendChild(prSec);
+    updatePacks();
+  })();
+
+  function needsProduction(action) { return PRODUCTION_ACTIONS.indexOf(action) >= 0; }
+  function needsChecklist(action) { return CHECKLIST_ACTIONS.indexOf(action) >= 0; }
+  function currentAction() { return (document.querySelector('input[name=action]:checked') || {}).value; }
+  function btnLabel() {
+    var a = currentAction();
+    return a === 'IN' ? 'Submit Clock In' : a === 'OUT' ? 'Submit Clock Out' : 'Submit';
+  }
+
+  // One question at a time: the page shows a single step and moves on when it is answered
+  var idx = 0;
+  function $(id) { return document.getElementById(id); }
+  function stepList() {
+    var a = currentAction(), L = [$('sName'), $('sEmail'), $('sDesig'), $('sAction')];
+    if (needsChecklist(a)) Array.prototype.forEach.call(clWrap.querySelectorAll('.cl'), function (s) { L.push(s); });
+    if (needsProduction(a)) L.push(prSec);
+    L.push($('sPhoto'), $('sNotes'));
+    return L;
+  }
+  function showStep(i, keepMsg) {
+    var L = stepList(); idx = Math.max(0, Math.min(i, L.length - 1));
+    Array.prototype.forEach.call(document.querySelectorAll('.step'), function (el) { el.classList.toggle('on', el === L[idx]); });
+    $('progText').textContent = 'Question ' + (idx + 1) + ' of ' + L.length;
+    $('progBar').style.width = Math.round(((idx + 1) / L.length) * 100) + '%';
+    $('back').hidden = idx === 0;
+    if (!btn.disabled) btn.textContent = idx === L.length - 1 ? btnLabel() : 'Next';
+    if (!keepMsg) $('msg').className = 'msg';
+  }
+  function stepError(el) {
+    var id = el.id;
+    if (id === 'sName') return nameEl.value.trim() ? '' : 'Enter your name.';
+    if (id === 'sEmail') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value.trim()) ? '' : 'Enter a valid email.';
+    if (id === 'sDesig') return desigEl.value.trim() ? '' : 'Enter your designation.';
+    if (id === 'sAction') return currentAction() ? '' : 'Choose Clock In or Clock Out.';
+    if (id === 'sPhoto') return photo ? '' : 'Please attach a photo.';
+    if (el === prSec) {
+      var bad = false;
+      Array.prototype.forEach.call(prWrap.querySelectorAll('input'), function (inp) {
+        var ok = /^\d+$/.test(inp.value.trim()); inp.parentNode.classList.toggle('invalid', !ok); if (!ok) bad = true;
+      });
+      return bad ? 'Enter the number of packs for each courier (0 if none).' : '';
+    }
+    if (el.classList.contains('cl')) {
+      var any = !!el.querySelector('input[type=checkbox]:checked');
+      el.classList.toggle('invalid', !any);
+      return any ? '' : 'Tick at least one item to continue.';
+    }
+    return '';
+  }
+  function advance() {
+    var L = stepList(), e = stepError(L[idx]);
+    if (e) return showMsg(e, 'err');
+    showStep(idx + 1);
+    formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var f = L[idx + 1] && L[idx + 1].querySelector('input[type=text],input[type=email],textarea');
+    if (f && L[idx + 1].id !== 'sAction') f.focus({ preventScroll: true });
+  }
+  $('back').addEventListener('click', function () { showStep(idx - 1); });
+
+  function updateChecklistVisibility() {
+    formEl.setAttribute('data-action', currentAction() || '');
+    showStep(idx, true);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=action]'), function (x) {
+    x.addEventListener('change', function () {
+      updateChecklistVisibility();
+      setTimeout(function () { if (stepList()[idx] === $('sAction')) advance(); }, 180);
+    });
+  });
+  showStep(0);
+
+  function fmt(b) { return b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : (b / 1048576).toFixed(2) + ' MB'; }
+
+  function showMsg(text, cls) {
+    var m = document.getElementById('msg'); m.className = 'msg ' + cls; m.textContent = text; return m;
+  }
+
+  // Shrink big phone photos so they fit under 10 MB
+  function compress(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        var q = 0.85;
+        (function attempt() {
+          c.toBlob(function (blob) {
+            if (!blob) return reject(new Error('Could not process the image.'));
+            if (blob.size <= MAX || q <= 0.4) return resolve(blob);
+            q -= 0.15; attempt();
+          }, 'image/jpeg', q);
+        })();
+      };
+      img.onerror = function () { reject(new Error('That file is not a readable image.')); };
+      img.src = url;
+    });
+  }
+
+  function toBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result).split(',')[1]); };
+      r.onerror = function () { reject(new Error('Could not read the photo.')); };
+      r.readAsDataURL(blob);
+    });
+  }
+
+  document.getElementById('file').addEventListener('change', async function (e) {
+    var f = e.target.files[0]; photo = null;
+    var prev = document.getElementById('preview'), meta = document.getElementById('fileMeta');
+    prev.style.display = 'none'; meta.textContent = '';
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { showMsg('Please choose an image file.', 'err'); return; }
+    try {
+      meta.textContent = 'Processing...';
+      var blob = f.size <= MAX ? f : await compress(f);
+      if (blob.size > MAX) throw new Error('Photo is still over 10 MB. Please choose a smaller one.');
+      photo = { base64: await toBase64(blob), mimeType: blob.type || 'image/jpeg', size: blob.size };
+      prev.src = URL.createObjectURL(blob); prev.style.display = 'block';
+      meta.textContent = fmt(blob.size) + (blob !== f ? ' (resized from ' + fmt(f.size) + ')' : '');
+      document.getElementById('msg').className = 'msg';
+    } catch (err) {
+      meta.textContent = ''; showMsg(err.message, 'err');
+    }
+  });
+
+  formEl.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (idx < stepList().length - 1) return advance();
+    var name = nameEl.value.trim();
+    var email = emailEl.value.trim(), designation = desigEl.value.trim();
+    var action = currentAction();
+    if (!name || !email || !designation || !action) return showMsg('Enter your name, email and designation, and choose Clock In or Clock Out.', 'err');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showMsg('Please enter a valid email.', 'err');
+
+    // Each checklist needs at least one tick (same as the old form's required questions)
+    var checklist = null;
+    if (needsChecklist(action)) {
+      checklist = {};
+      var secs = clWrap.querySelectorAll('.cl'), firstBad = null;
+      Array.prototype.forEach.call(secs, function (sec) {
+        var ticked = [];
+        Array.prototype.forEach.call(sec.querySelectorAll('input[type=checkbox]'), function (b, i) { if (b.checked) ticked.push(i); });
+        checklist[sec.getAttribute('data-id')] = ticked;
+        sec.classList.toggle('invalid', !ticked.length);
+        if (!ticked.length && !firstBad) firstBad = sec;
+      });
+      if (firstBad) {
+        firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return showMsg('Please tick at least one item in each checklist.', 'err');
+      }
+    }
+
+    // Total Production: a whole number for every courier (0 if none)
+    var production = null;
+    if (needsProduction(action)) {
+      production = {};
+      var badP = null;
+      Array.prototype.forEach.call(prWrap.querySelectorAll('input'), function (inp) {
+        var v = inp.value.trim(), ok = /^\d+$/.test(v);
+        inp.parentNode.classList.toggle('invalid', !ok);
+        if (ok) production[inp.getAttribute('data-id')] = parseInt(v, 10); else if (!badP) badP = inp;
+      });
+      if (badP) {
+        badP.scrollIntoView({ behavior: 'smooth', block: 'center' }); badP.focus();
+        return showMsg('Enter the number of packs for each courier (0 if none).', 'err');
+      }
+    }
+    if (!photo) return showMsg('Please attach a photo.', 'err');
+
+    btn.disabled = true; btn.textContent = 'Saving...';
+    var payload = { name: name, email: email, designation: designation, action: action,
+                    notes: document.getElementById('notes').value,
+                    base64: photo.base64, mimeType: photo.mimeType,
+                    checklist: checklist, production: production };
+    api({ api: 'submit', data: payload })
+      .then(function (res) {
+        var r = res.result;
+        try {
+          localStorage.setItem('att_name', name);
+          localStorage.setItem('att_email', email);
+          localStorage.setItem('att_desig', designation);
+        } catch (e) {}
+        var m = showMsg(r.name + ': ' + (r.action === 'IN' ? 'Clock In' : 'Clock Out') +
+                        ' saved at ' + r.time + ' on ' + r.date + '.', 'ok');
+        if (r.flag) { var w = document.createElement('div'); w.className = 'warn'; w.textContent = 'Note: ' + r.flag; m.appendChild(w); }
+        photo = null; document.getElementById('file').value = '';
+        document.getElementById('preview').style.display = 'none';
+        document.getElementById('fileMeta').textContent = '';
+        document.getElementById('notes').value = '';
+        Array.prototype.forEach.call(clWrap.querySelectorAll('input[type=checkbox]'), function (b) { b.checked = false; });
+        Array.prototype.forEach.call(clWrap.querySelectorAll('.cl-all'), function (b) { b.textContent = 'Select all'; });
+        Array.prototype.forEach.call(clWrap.querySelectorAll('.cl'), setCount);
+        Array.prototype.forEach.call(prWrap.querySelectorAll('input'), function (b) { b.value = ''; });
+        updatePacks();
+        document.querySelectorAll('input[name=action]').forEach(function (x) { x.checked = false; });
+        btn.disabled = false;
+        formEl.setAttribute('data-action', '');
+        showStep(0, true);
+      })
+      .catch(function (err) {
+        showMsg((err && err.message) ? err.message.replace(/^Error:\s*/, '') : 'Something went wrong. Try again.', 'err');
+        btn.disabled = false; showStep(idx, true);
+      });
+  });
+  }
+
+  // ---------- connection to Apps Script (same method as the inventory app) ----------
+  var cfg = null;
+  function loadCfg() { try { return JSON.parse(localStorage.getItem('att.cfg')); } catch (e) { return null; } }
+  function storeCfg(v) { try { localStorage.setItem('att.cfg', JSON.stringify(v)); } catch (e) {} }
+  function readHash() {
+    var h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('u') && h.get('t')) {
+      storeCfg({ u: h.get('u'), t: h.get('t') });
+      history.replaceState(null, '', location.pathname + location.search); // remove the token from the address bar
+    }
+  }
+  async function api(body) {
+    var res;
+    try {
+      res = await fetch(cfg.u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ token: cfg.t }, body)) });
+    } catch (e) { throw new Error('No connection. Check your internet and try again.'); }
+    var data;
+    try { data = await res.json(); } catch (e) { throw new Error('The attendance service did not answer correctly. Check the deployment (access must be Anyone).'); }
+    if (!data.ok) throw new Error(data.error || 'Something went wrong.');
+    return data;
+  }
+  function bootMsg(title, text, retry) {
+    var b = document.getElementById('boot'); b.textContent = '';
+    var h = document.createElement('h2'); h.textContent = title; b.appendChild(h);
+    var p = document.createElement('p'); p.textContent = text; b.appendChild(p);
+    if (retry) { var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Try again'; bt.addEventListener('click', start); b.appendChild(bt); }
+  }
+  var booted = false;
+  function apply(c) {
+    if (booted) return; booted = true;
+    EMPLOYEES = c.employees || []; CHECKLISTS = c.checklists || []; CHECKLIST_ACTIONS = c.checklistActions || [];
+    PRODUCTION = c.production || []; PRODUCTION_ACTIONS = c.productionActions || [];
+    document.getElementById('boot').hidden = true; formEl.hidden = false;
+    boot();
+  }
+  async function start() {
+    readHash(); cfg = loadCfg();
+    if (!cfg) return bootMsg('Open the app link', 'Ask your admin for the app link (Payroll > Show app link for phones in the sheet) and open it once on this phone.');
+    try {
+      var r = await api({ api: 'config' });
+      try { localStorage.setItem('att.conf', JSON.stringify(r.config)); } catch (e) {}
+      apply(r.config);
+    } catch (e) {
+      var cached = null; try { cached = JSON.parse(localStorage.getItem('att.conf')); } catch (x) {}
+      if (cached) return apply(cached);
+      bootMsg('Could not load', e.message, true);
+    }
+  }
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () {}); }
+  start();
+</script>
+</body>
+</html>
