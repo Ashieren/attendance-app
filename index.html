@@ -140,25 +140,25 @@
   .boot { background:var(--paper); border-radius:22px; padding:20px 18px; box-shadow:0 1px 0 var(--line), 0 14px 34px -20px rgba(18,32,31,.45); }
   .boot h2 { margin:0 0 6px; font-size:1.2rem; } .boot p { margin:0; color:var(--mute); }
   .boot button { margin-top:14px; padding:12px 18px; border:0; border-radius:12px; background:var(--in); color:var(--on-in); font:inherit; font-weight:700; cursor:pointer; }
-  /* One question at a time */
-  .prog { display:flex; align-items:center; gap:12px; margin:0 0 18px; color:var(--mute); font-size:.88rem; font-weight:650; }
-  .prog span { flex:none; font-variant-numeric:tabular-nums; }
-  .track { flex:1; height:5px; border-radius:3px; background:var(--line); overflow:hidden; }
-  .track i { display:block; height:100%; width:0; background:var(--in); border-radius:3px; transition:width .25s ease; }
-  .step { display:none; }
-  .step.on { display:block; animation:stepin .22s ease both; }
-  @keyframes stepin { from { opacity:0; transform:translateX(14px); } }
-  .step > .lbl:first-child { margin:0 0 12px; font-size:1.3rem; line-height:1.25; font-weight:750; }
-  .cl.step { margin-top:0; }
-  .bar-row { display:flex; gap:10px; }
-  .back { flex:none; padding:16px 20px; border:1.5px solid var(--line); border-radius:14px; background:var(--paper);
-          color:var(--text); font:inherit; font-weight:650; cursor:pointer; }
-  .back[hidden] { display:none; }
-  .back:focus-visible { outline:3px solid var(--text); outline-offset:2px; }
-  .bar-row .submit { flex:1; }
+  /* Checklist stepper (one checklist at a time, auto-advance) */
+  .stepper-bar { display:flex; align-items:center; justify-content:space-between; margin-top:16px; }
+  .step-label { font-size:.85rem; font-weight:650; color:var(--mute); font-variant-numeric:tabular-nums; }
+  .dots { display:flex; gap:8px; }
+  .dot { width:10px; height:10px; padding:0; border:0; border-radius:99px; background:var(--line);
+         cursor:pointer; transition:width .25s, background .25s; }
+  .dot.ok  { background:var(--in); opacity:.5; }
+  .dot.cur { width:26px; background:var(--in); opacity:1; }
+  .dot:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+  .cl-view { overflow:hidden; margin:12px -4px 0; padding:0 4px; min-height:140px; }
+  .cl-track { display:flex; align-items:flex-start; transition:transform .42s cubic-bezier(.2,.7,.2,1); }
+  .cl-track > .cl { flex:0 0 100%; min-width:0; margin-top:0; }
+  .dot[hidden] { display:none; }
+  .cl-view { position:relative; }
+  .cl-empty { display:none; height:100%; align-items:center; justify-content:center; text-align:center; padding:20px;
+              border:1.5px dashed var(--line); border-radius:14px; color:var(--mute); font-size:.95rem; }
 
   @media (prefers-reduced-motion: reduce) {
-    .layers i, .step.on { animation:none; }
+    .layers i { animation:none; }
     * { transition:none !important; }
   }
 </style>
@@ -178,69 +178,51 @@
   <div class="boot" id="boot"><h2>Loading...</h2><p>Getting today's checklists.</p></div>
 
   <form class="form" id="form" autocomplete="off" novalidate data-action="" hidden>
-    <div class="prog"><span id="progText">Question 1</span><div class="track"><i id="progBar"></i></div></div>
+    <label class="lbl first" for="name">Name</label>
+    <input type="text" id="name" list="names" placeholder="Full name" required>
+    <datalist id="names"></datalist>
 
-    <div class="step" id="sName">
-      <label class="lbl" for="name">What is your name?</label>
-      <input type="text" id="name" list="names" placeholder="Full name" required>
-      <datalist id="names"></datalist>
-    </div>
+    <label class="lbl" for="email">Email</label>
+    <input type="email" id="email" placeholder="name@example.com" inputmode="email" required>
 
-    <div class="step" id="sEmail">
-      <label class="lbl" for="email">What is your email?</label>
-      <input type="email" id="email" placeholder="name@example.com" inputmode="email" required>
-    </div>
+    <label class="lbl" for="designation">Designation</label>
+    <input type="text" id="designation" placeholder="e.g. Assembly" required>
 
-    <div class="step" id="sDesig">
-      <label class="lbl" for="designation">What is your designation?</label>
-      <input type="text" id="designation" placeholder="e.g. Assembly" required>
-    </div>
-
-    <div class="step" id="sAction">
-      <span class="lbl" id="actionLbl">Are you clocking in or out?</span>
-      <div class="seg" role="radiogroup" aria-labelledby="actionLbl">
-        <input type="radio" name="action" id="aIn" value="IN" required>
-        <label class="opt" for="aIn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
-          Clock In
-        </label>
-        <input type="radio" name="action" id="aOut" value="OUT">
-        <label class="opt" for="aOut">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-          Clock Out
-        </label>
-      </div>
+    <span class="lbl" id="actionLbl">Action</span>
+    <div class="seg" role="radiogroup" aria-labelledby="actionLbl">
+      <input type="radio" name="action" id="aIn" value="IN" required>
+      <label class="opt" for="aIn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+        Clock In
+      </label>
+      <input type="radio" name="action" id="aOut" value="OUT">
+      <label class="opt" for="aOut">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        Clock Out
+      </label>
     </div>
 
     <div id="checklists"></div>
-    <div id="production"></div>
 
-    <div class="step" id="sPhoto">
-      <span class="lbl" id="photoLbl">Add your photo <small>(max 10 MB)</small></span>
-      <div class="photo drop">
-        <img id="preview" alt="Photo preview">
-        <div>
-          <input type="file" id="file" class="vh" accept="image/*">
-          <label class="filebtn" for="file" id="fileLabel">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
-            Take or choose photo
-          </label>
-          <div class="meta" id="fileMeta"></div>
-        </div>
+    <label class="lbl" for="notes">Notes <small>(optional)</small></label>
+    <textarea id="notes" maxlength="500"></textarea>
+
+    <span class="lbl" id="photoLbl">Photo <small>(max 10 MB)</small></span>
+    <div class="photo drop">
+      <img id="preview" alt="Photo preview">
+      <div>
+        <input type="file" id="file" class="vh" accept="image/*">
+        <label class="filebtn" for="file" id="fileLabel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          Take or choose photo
+        </label>
+        <div class="meta" id="fileMeta"></div>
       </div>
-    </div>
-
-    <div class="step" id="sNotes">
-      <label class="lbl" for="notes">Any notes? <small>(optional)</small></label>
-      <textarea id="notes" maxlength="500"></textarea>
     </div>
 
     <div class="bar">
       <div class="msg" id="msg" role="status" aria-live="polite"></div>
-      <div class="bar-row">
-        <button class="back" id="back" type="button" hidden>Back</button>
-        <button class="submit" id="btn" type="submit">Next</button>
-      </div>
+      <button class="submit" id="btn" type="submit">Submit</button>
     </div>
   </form>
 </div>
@@ -288,28 +270,82 @@
     var o = document.createElement('option'); o.value = n; document.getElementById('names').appendChild(o);
   });
 
-  // Daily checklist panels
+  // Checklists + Total Production live in ONE slider; it is the only part of the form that moves
   var clWrap = document.getElementById('checklists');
+  var panels = [], dots = [], checklistPanels = [], cur = 0, advTimer = null;
+  var prWrap, prSec, prCount;
+
+  var bar = document.createElement('div'); bar.className = 'stepper-bar';
+  var stepLabel = document.createElement('span'); stepLabel.className = 'step-label'; stepLabel.textContent = 'Checklist';
+  var dotBox = document.createElement('div'); dotBox.className = 'dots';
+  bar.appendChild(stepLabel); bar.appendChild(dotBox);
+  var view = document.createElement('div'); view.className = 'cl-view';
+  var track = document.createElement('div'); track.className = 'cl-track';
+  var empty = document.createElement('div'); empty.className = 'cl-empty';
+  empty.textContent = 'Choose Clock In or Clock Out to see your checklist.';
+  view.appendChild(track); view.appendChild(empty);
+  clWrap.appendChild(bar); clWrap.appendChild(view);
+
+  function activeList() {
+    var a = currentAction();
+    return panels.filter(function (p) { return p._prod ? needsProduction(a) : needsChecklist(a); });
+  }
+  function isDone(p) {
+    if (p._prod) return Array.prototype.every.call(p.querySelectorAll('input'), function (i) { return /^\d+$/.test(i.value); });
+    return Array.prototype.every.call(p.querySelectorAll('input[type=checkbox]'), function (b) { return b.checked; });
+  }
   function setCount(sec) {
     var boxes = sec.querySelectorAll('input[type=checkbox]'), n = 0;
     Array.prototype.forEach.call(boxes, function (b) { if (b.checked) n++; });
     sec.querySelector('.cl-count').textContent = n + ' of ' + boxes.length;
     sec.classList.toggle('done', n === boxes.length);
   }
-  // Auto-next: when every box in the checklist on screen is ticked, move to the next question
-  var advTimer = null;
-  function autoNext(sec) {
-    clearTimeout(advTimer);
-    var boxes = sec.querySelectorAll('input[type=checkbox]');
-    var all = boxes.length && Array.prototype.every.call(boxes, function (b) { return b.checked; });
-    if (!all) return;
-    advTimer = setTimeout(function () {       // short pause so the last tick is seen
-      var again = Array.prototype.every.call(boxes, function (b) { return b.checked; });
-      if (again && stepList()[idx] === sec) advance();
-    }, 350);
+  function render() {
+    var L = activeList(); cur = Math.max(0, Math.min(cur, L.length - 1));
+    panels.forEach(function (p) {
+      var on = L.indexOf(p) >= 0;
+      p.style.display = on ? '' : 'none';
+      if (on && p === L[cur]) p.removeAttribute('inert'); else p.setAttribute('inert', '');
+    });
+    track.style.display = L.length ? '' : 'none';
+    empty.style.display = L.length ? 'none' : 'flex';
+    track.style.transform = 'translateX(-' + (cur * 100) + '%)';
+    dots.forEach(function (d, k) {
+      var pos = L.indexOf(panels[k]);
+      d.hidden = pos < 0;
+      d.classList.toggle('cur', pos === cur);
+      d.classList.toggle('ok', pos >= 0 && pos !== cur && isDone(panels[k]));
+    });
+    stepLabel.textContent = L.length ? 'Step ' + (cur + 1) + ' of ' + L.length : 'Checklist';
   }
-  CHECKLISTS.forEach(function (c) {
-    var sec = document.createElement('section'); sec.className = 'cl step'; sec.setAttribute('data-id', c.id);
+  function go(i) { cur = i; render(); }
+  function sizeView() {            // reserve the height of the tallest slide so nothing below ever moves
+    var h = 0, td = track.style.display; track.style.display = '';
+    panels.forEach(function (p) { var was = p.style.display; p.style.display = ''; h = Math.max(h, p.offsetHeight); p.style.display = was; });
+    track.style.display = td;
+    if (h) view.style.height = h + 'px';
+  }
+  function afterChange(sec) {
+    setCount(sec); sec.classList.remove('invalid');
+    render();                      // refresh dots
+    clearTimeout(advTimer);
+    var L = activeList();
+    if (L[cur] === sec && cur < L.length - 1 && isDone(sec)) {
+      advTimer = setTimeout(function () {
+        var L2 = activeList();
+        if (L2[cur] === sec && isDone(sec)) go(cur + 1);
+      }, 350);                     // short pause so the last tick is seen
+    }
+  }
+  function addDot(panel, label) {
+    var d = document.createElement('button'); d.type = 'button'; d.className = 'dot'; d.hidden = true;
+    d.setAttribute('aria-label', 'Go to ' + label);
+    d.addEventListener('click', function () { clearTimeout(advTimer); go(activeList().indexOf(panel)); });
+    dots.push(d); dotBox.appendChild(d);
+  }
+
+  CHECKLISTS.forEach(function (c, n) {
+    var sec = document.createElement('section'); sec.className = 'cl'; sec.setAttribute('data-id', c.id);
     var head = document.createElement('div'); head.className = 'cl-head';
     var title = document.createElement('span'); title.className = 'cl-title'; title.textContent = 'Daily Checklist: ' + c.title;
     var count = document.createElement('span'); count.className = 'cl-count';
@@ -322,7 +358,7 @@
     c.items.forEach(function (text) {
       var lab = document.createElement('label'); lab.className = 'cl-item';
       var cb = document.createElement('input'); cb.type = 'checkbox';
-      cb.addEventListener('change', function () { sec.classList.remove('invalid'); setCount(sec); autoNext(sec); });
+      cb.addEventListener('change', function () { afterChange(sec); });
       var sp = document.createElement('span'); sp.textContent = text;
       lab.appendChild(cb); lab.appendChild(sp); body.appendChild(lab);
     });
@@ -331,18 +367,16 @@
       var boxes = sec.querySelectorAll('input[type=checkbox]');
       var everyOn = Array.prototype.every.call(boxes, function (b) { return b.checked; });
       Array.prototype.forEach.call(boxes, function (b) { b.checked = !everyOn; });
-      sec.classList.remove('invalid'); setCount(sec);
       all.textContent = everyOn ? 'Select all' : 'Clear all';
-      autoNext(sec);
+      afterChange(sec);
     });
     body.appendChild(all);
-    sec.appendChild(head); sec.appendChild(body); clWrap.appendChild(sec);
-    setCount(sec);
+    sec.appendChild(head); sec.appendChild(body); track.appendChild(sec);
+    panels.push(sec); checklistPanels.push(sec); setCount(sec);
+    addDot(sec, 'checklist ' + (n + 1));
   });
 
-  // Total Production panel (number of packs per courier)
-  var prWrap = document.getElementById('production');
-  var prSec, prCount;
+  // Total Production (number of packs per courier) = last slide
   function updatePacks() {
     var sum = 0, filled = 0;
     Array.prototype.forEach.call(prWrap.querySelectorAll('input'), function (i) {
@@ -352,7 +386,7 @@
     prSec.classList.toggle('done', filled === PRODUCTION.length);
   }
   (function () {
-    prSec = document.createElement('section'); prSec.className = 'cl step';
+    prSec = document.createElement('section'); prSec.className = 'cl'; prSec._prod = true; prWrap = prSec;
     var head = document.createElement('div'); head.className = 'cl-head';
     var title = document.createElement('span'); title.className = 'cl-title'; title.textContent = 'Total Production';
     prCount = document.createElement('span'); prCount.className = 'cl-count';
@@ -373,9 +407,12 @@
       row.appendChild(q); row.appendChild(inp); grid.appendChild(row);
     });
     body.appendChild(cap); body.appendChild(grid);
-    prSec.appendChild(head); prSec.appendChild(body); prWrap.appendChild(prSec);
+    prSec.appendChild(head); prSec.appendChild(body); track.appendChild(prSec);
+    panels.push(prSec); addDot(prSec, 'total production');
     updatePacks();
   })();
+  window.addEventListener('resize', sizeView);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeView);
 
   function needsProduction(action) { return PRODUCTION_ACTIONS.indexOf(action) >= 0; }
   function needsChecklist(action) { return CHECKLIST_ACTIONS.indexOf(action) >= 0; }
@@ -385,67 +422,15 @@
     return a === 'IN' ? 'Submit Clock In' : a === 'OUT' ? 'Submit Clock Out' : 'Submit';
   }
 
-  // One question at a time: the page shows a single step and moves on when it is answered
-  var idx = 0;
-  function $(id) { return document.getElementById(id); }
-  function stepList() {
-    var a = currentAction(), L = [$('sName'), $('sEmail'), $('sDesig'), $('sAction')];
-    if (needsChecklist(a)) Array.prototype.forEach.call(clWrap.querySelectorAll('.cl'), function (s) { L.push(s); });
-    if (needsProduction(a)) L.push(prSec);
-    L.push($('sPhoto'), $('sNotes'));
-    return L;
-  }
-  function showStep(i, keepMsg) {
-    var L = stepList(); idx = Math.max(0, Math.min(i, L.length - 1));
-    Array.prototype.forEach.call(document.querySelectorAll('.step'), function (el) { el.classList.toggle('on', el === L[idx]); });
-    $('progText').textContent = 'Question ' + (idx + 1) + ' of ' + L.length;
-    $('progBar').style.width = Math.round(((idx + 1) / L.length) * 100) + '%';
-    $('back').hidden = idx === 0;
-    if (!btn.disabled) btn.textContent = idx === L.length - 1 ? btnLabel() : 'Next';
-    if (!keepMsg) $('msg').className = 'msg';
-  }
-  function stepError(el) {
-    var id = el.id;
-    if (id === 'sName') return nameEl.value.trim() ? '' : 'Enter your name.';
-    if (id === 'sEmail') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailEl.value.trim()) ? '' : 'Enter a valid email.';
-    if (id === 'sDesig') return desigEl.value.trim() ? '' : 'Enter your designation.';
-    if (id === 'sAction') return currentAction() ? '' : 'Choose Clock In or Clock Out.';
-    if (id === 'sPhoto') return photo ? '' : 'Please attach a photo.';
-    if (el === prSec) {
-      var bad = false;
-      Array.prototype.forEach.call(prWrap.querySelectorAll('input'), function (inp) {
-        var ok = /^\d+$/.test(inp.value.trim()); inp.parentNode.classList.toggle('invalid', !ok); if (!ok) bad = true;
-      });
-      return bad ? 'Enter the number of packs for each courier (0 if none).' : '';
-    }
-    if (el.classList.contains('cl')) {
-      var any = !!el.querySelector('input[type=checkbox]:checked');
-      el.classList.toggle('invalid', !any);
-      return any ? '' : 'Tick at least one item to continue.';
-    }
-    return '';
-  }
-  function advance() {
-    var L = stepList(), e = stepError(L[idx]);
-    if (e) return showMsg(e, 'err');
-    showStep(idx + 1);
-    formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    var f = L[idx + 1] && L[idx + 1].querySelector('input[type=text],input[type=email],textarea');
-    if (f && L[idx + 1].id !== 'sAction') f.focus({ preventScroll: true });
-  }
-  $('back').addEventListener('click', function () { clearTimeout(advTimer); showStep(idx - 1); });
-
   function updateChecklistVisibility() {
     formEl.setAttribute('data-action', currentAction() || '');
-    showStep(idx, true);
+    clearTimeout(advTimer); cur = 0; render();
+    if (!btn.disabled) btn.textContent = btnLabel();
   }
   Array.prototype.forEach.call(document.querySelectorAll('input[name=action]'), function (x) {
-    x.addEventListener('change', function () {
-      updateChecklistVisibility();
-      setTimeout(function () { if (stepList()[idx] === $('sAction')) advance(); }, 180);
-    });
+    x.addEventListener('change', updateChecklistVisibility);
   });
-  showStep(0);
+  updateChecklistVisibility(); sizeView();
 
   function fmt(b) { return b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : (b / 1048576).toFixed(2) + ' MB'; }
 
@@ -507,7 +492,6 @@
 
   formEl.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (idx < stepList().length - 1) return advance();
     var name = nameEl.value.trim();
     var email = emailEl.value.trim(), designation = desigEl.value.trim();
     var action = currentAction();
@@ -518,7 +502,7 @@
     var checklist = null;
     if (needsChecklist(action)) {
       checklist = {};
-      var secs = clWrap.querySelectorAll('.cl'), firstBad = null;
+      var secs = checklistPanels, firstBad = null;
       Array.prototype.forEach.call(secs, function (sec) {
         var ticked = [];
         Array.prototype.forEach.call(sec.querySelectorAll('input[type=checkbox]'), function (b, i) { if (b.checked) ticked.push(i); });
@@ -527,7 +511,8 @@
         if (!ticked.length && !firstBad) firstBad = sec;
       });
       if (firstBad) {
-        firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        clearTimeout(advTimer);
+        go(activeList().indexOf(firstBad));
         return showMsg('Please tick at least one item in each checklist.', 'err');
       }
     }
@@ -543,7 +528,7 @@
         if (ok) production[inp.getAttribute('data-id')] = parseInt(v, 10); else if (!badP) badP = inp;
       });
       if (badP) {
-        badP.scrollIntoView({ behavior: 'smooth', block: 'center' }); badP.focus();
+        clearTimeout(advTimer); go(activeList().indexOf(prSec)); badP.focus({ preventScroll: true });
         return showMsg('Enter the number of packs for each courier (0 if none).', 'err');
       }
     }
@@ -571,17 +556,16 @@
         document.getElementById('notes').value = '';
         Array.prototype.forEach.call(clWrap.querySelectorAll('input[type=checkbox]'), function (b) { b.checked = false; });
         Array.prototype.forEach.call(clWrap.querySelectorAll('.cl-all'), function (b) { b.textContent = 'Select all'; });
-        Array.prototype.forEach.call(clWrap.querySelectorAll('.cl'), setCount);
+        checklistPanels.forEach(setCount);
         Array.prototype.forEach.call(prWrap.querySelectorAll('input'), function (b) { b.value = ''; });
         updatePacks();
         document.querySelectorAll('input[name=action]').forEach(function (x) { x.checked = false; });
         btn.disabled = false;
-        formEl.setAttribute('data-action', '');
-        showStep(0, true);
+        updateChecklistVisibility();
       })
       .catch(function (err) {
         showMsg((err && err.message) ? err.message.replace(/^Error:\s*/, '') : 'Something went wrong. Try again.', 'err');
-        btn.disabled = false; showStep(idx, true);
+        btn.disabled = false; btn.textContent = btnLabel();
       });
   });
   }
