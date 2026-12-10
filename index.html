@@ -296,6 +296,18 @@
     sec.querySelector('.cl-count').textContent = n + ' of ' + boxes.length;
     sec.classList.toggle('done', n === boxes.length);
   }
+  // Auto-next: when every box in the checklist on screen is ticked, move to the next question
+  var advTimer = null;
+  function autoNext(sec) {
+    clearTimeout(advTimer);
+    var boxes = sec.querySelectorAll('input[type=checkbox]');
+    var all = boxes.length && Array.prototype.every.call(boxes, function (b) { return b.checked; });
+    if (!all) return;
+    advTimer = setTimeout(function () {       // short pause so the last tick is seen
+      var again = Array.prototype.every.call(boxes, function (b) { return b.checked; });
+      if (again && stepList()[idx] === sec) advance();
+    }, 350);
+  }
   CHECKLISTS.forEach(function (c) {
     var sec = document.createElement('section'); sec.className = 'cl step'; sec.setAttribute('data-id', c.id);
     var head = document.createElement('div'); head.className = 'cl-head';
@@ -310,7 +322,7 @@
     c.items.forEach(function (text) {
       var lab = document.createElement('label'); lab.className = 'cl-item';
       var cb = document.createElement('input'); cb.type = 'checkbox';
-      cb.addEventListener('change', function () { sec.classList.remove('invalid'); setCount(sec); });
+      cb.addEventListener('change', function () { sec.classList.remove('invalid'); setCount(sec); autoNext(sec); });
       var sp = document.createElement('span'); sp.textContent = text;
       lab.appendChild(cb); lab.appendChild(sp); body.appendChild(lab);
     });
@@ -321,6 +333,7 @@
       Array.prototype.forEach.call(boxes, function (b) { b.checked = !everyOn; });
       sec.classList.remove('invalid'); setCount(sec);
       all.textContent = everyOn ? 'Select all' : 'Clear all';
+      autoNext(sec);
     });
     body.appendChild(all);
     sec.appendChild(head); sec.appendChild(body); clWrap.appendChild(sec);
@@ -420,7 +433,7 @@
     var f = L[idx + 1] && L[idx + 1].querySelector('input[type=text],input[type=email],textarea');
     if (f && L[idx + 1].id !== 'sAction') f.focus({ preventScroll: true });
   }
-  $('back').addEventListener('click', function () { showStep(idx - 1); });
+  $('back').addEventListener('click', function () { clearTimeout(advTimer); showStep(idx - 1); });
 
   function updateChecklistVisibility() {
     formEl.setAttribute('data-action', currentAction() || '');
