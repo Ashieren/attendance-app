@@ -48,13 +48,8 @@
   @keyframes lay { from { transform:scaleX(0); opacity:0; } }
 
   /* The sheet */
-  .form { display:block; }
-  .card { background:var(--paper); border-radius:22px; padding:20px 18px 22px;
+  .form { background:var(--paper); border-radius:22px; padding:20px 18px 0;
           box-shadow:0 1px 0 var(--line), 0 14px 34px -20px rgba(18,32,31,.45); }
-  .card + .card { margin-top:14px; }
-  .card.last { padding-bottom:0; }
-  #checklists.card { padding:16px 14px 18px; }
-  #checklists .stepper-bar { margin-top:0; padding:0 4px; }
   .lbl { display:block; font-weight:650; font-size:.93rem; margin:16px 0 6px; }
   .lbl.first { margin-top:0; }
   .lbl small { font-weight:400; color:var(--mute); font-size:.88rem; }
@@ -78,6 +73,7 @@
   .seg input:focus-visible + .opt { outline:2px solid var(--text); outline-offset:2px; }
 
   /* Checklist and production panels */
+  #checklists, #production { margin-top:4px; }
   .cl { border:1.5px solid var(--line); border-radius:14px; margin-top:16px; overflow:hidden; background:var(--paper); }
   .cl.invalid { border-color:var(--bad); }
   .cl-head { display:flex; align-items:center; justify-content:space-between; gap:12px;
@@ -107,22 +103,47 @@
             padding:8px 0 2px; cursor:pointer; }
   .cl-all:focus-visible { outline:2px solid var(--text); outline-offset:2px; border-radius:4px; }
 
+  /* Checklist box: the only part of the form that moves */
+  .stepper-bar { display:flex; align-items:center; justify-content:space-between; margin-top:16px; }
+  .step-label { font-size:.85rem; font-weight:650; color:var(--mute); font-variant-numeric:tabular-nums; }
+  .dots { display:flex; gap:8px; }
+  .dot { width:10px; height:10px; padding:0; border:0; border-radius:99px; background:var(--line);
+         cursor:pointer; transition:width .25s, background .25s; }
+  .dot.ok  { background:var(--in); opacity:.5; }
+  .dot.cur { width:26px; background:var(--in); opacity:1; }
+  .dot:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+  .cl-view { overflow:hidden; margin:12px -4px 0; padding:0 4px; transition:height .2s; }
+  .cl-track { display:flex; align-items:flex-start; transition:transform .42s cubic-bezier(.2,.7,.2,1); }
+  .cl-track > .cl { flex:0 0 100%; min-width:0; margin-top:0; }
+
   .pr-cap { margin:12px 0 10px; color:var(--mute); font-size:.9rem; }
   .pr-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding-bottom:6px; }
   .pr-row .cl-q { margin:0 0 6px; font-size:.95rem; }
   .pr-row input { text-align:center; font-size:1.2rem; font-weight:700; padding:12px 6px; }
   .pr-row.invalid input { border-color:var(--bad); }
 
-  /* Photo */
-  .drop { display:flex; align-items:center; gap:14px; padding:14px; border:1.5px dashed var(--in);
-          border-radius:14px; background:color-mix(in srgb, var(--in) 7%, transparent); }
-  .drop img { width:76px; height:76px; object-fit:cover; border-radius:10px; border:1px solid var(--line); display:none; }
+  /* Photo: live camera */
+  .cam { position:relative; width:100%; aspect-ratio:3/4; max-height:68vh; border-radius:16px; overflow:hidden; background:#000; margin:0 auto; }
+  .cam video, .cam img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .cam img { display:none; }
+  .cam video.front { transform:scaleX(-1); }
+  .stampov { position:absolute; left:0; right:0; bottom:0; padding:10px 12px; background:rgba(0,0,0,.58); color:#fff;
+             font-weight:600; font-size:clamp(12px,3.4vw,16px); line-height:1.4; pointer-events:none; }
+  .stampov div { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .camctl { display:flex; justify-content:center; align-items:center; gap:18px; margin-top:14px; }
+  .shutter { width:72px; height:72px; border-radius:50%; border:5px solid var(--text); background:var(--paper); cursor:pointer;
+             box-shadow:inset 0 0 0 4px var(--paper), inset 0 0 0 40px var(--in); transition:transform .08s; }
+  .shutter:active { transform:scale(.92); }
+  .shutter:focus-visible { outline:3px solid var(--text); outline-offset:3px; }
+  .camact { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; justify-content:center; }
+  .camact [hidden], .cam[hidden], .camctl[hidden] { display:none !important; }
   .vh { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
-  .filebtn { display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:10px;
+  .filebtn { display:inline-flex; align-items:center; gap:8px; padding:11px 16px; border-radius:10px; border:0; font:inherit;
              background:var(--in); color:var(--on-in); font-weight:700; cursor:pointer; }
+  .filebtn.alt { background:transparent; color:var(--text); border:1.5px solid var(--line); }
   .filebtn svg { width:20px; height:20px; flex:none; }
   #file:focus-visible + .filebtn { outline:2px solid var(--text); outline-offset:2px; }
-  .meta { margin-top:6px; color:var(--mute); font-size:.85rem; }
+  .meta { margin-top:8px; color:var(--mute); font-size:.88rem; text-align:center; }
 
   /* Pinned submit bar */
   .bar { position:sticky; bottom:0; margin:22px -18px 0; padding:14px 18px calc(14px + env(safe-area-inset-bottom));
@@ -144,23 +165,6 @@
   .boot { background:var(--paper); border-radius:22px; padding:20px 18px; box-shadow:0 1px 0 var(--line), 0 14px 34px -20px rgba(18,32,31,.45); }
   .boot h2 { margin:0 0 6px; font-size:1.2rem; } .boot p { margin:0; color:var(--mute); }
   .boot button { margin-top:14px; padding:12px 18px; border:0; border-radius:12px; background:var(--in); color:var(--on-in); font:inherit; font-weight:700; cursor:pointer; }
-  /* Checklist stepper (one checklist at a time, auto-advance) */
-  .stepper-bar { display:flex; align-items:center; justify-content:space-between; margin-top:16px; }
-  .step-label { font-size:.85rem; font-weight:650; color:var(--mute); font-variant-numeric:tabular-nums; }
-  .dots { display:flex; gap:8px; }
-  .dot { width:10px; height:10px; padding:0; border:0; border-radius:99px; background:var(--line);
-         cursor:pointer; transition:width .25s, background .25s; }
-  .dot.ok  { background:var(--in); opacity:.5; }
-  .dot.cur { width:26px; background:var(--in); opacity:1; }
-  .dot:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
-  .cl-view { overflow:hidden; margin:12px -4px 0; padding:0 4px; min-height:140px; }
-  .cl-track { display:flex; align-items:flex-start; transition:transform .42s cubic-bezier(.2,.7,.2,1); }
-  .cl-track > .cl { flex:0 0 100%; min-width:0; margin-top:0; }
-  .dot[hidden] { display:none; }
-  .cl-view { position:relative; }
-  .cl-empty { display:none; height:100%; align-items:center; justify-content:center; text-align:center; padding:20px;
-              border:1.5px dashed var(--line); border-radius:14px; color:var(--mute); font-size:.95rem; }
-
   @media (prefers-reduced-motion: reduce) {
     .layers i { animation:none; }
     * { transition:none !important; }
@@ -182,7 +186,6 @@
   <div class="boot" id="boot"><h2>Loading...</h2><p>Getting today's checklists.</p></div>
 
   <form class="form" id="form" autocomplete="off" novalidate data-action="" hidden>
-    <div class="card">
     <label class="lbl first" for="name">Name</label>
     <input type="text" id="name" list="names" placeholder="Full name" required>
     <datalist id="names"></datalist>
@@ -193,7 +196,7 @@
     <label class="lbl" for="designation">Designation</label>
     <input type="text" id="designation" placeholder="e.g. Assembly" required>
 
-    <span class="lbl" id="actionLbl">Action</span>
+    <span class="lbl" id="actionLbl">Clock In / Clock Out</span>
     <div class="seg" role="radiogroup" aria-labelledby="actionLbl">
       <input type="radio" name="action" id="aIn" value="IN" required>
       <label class="opt" for="aIn">
@@ -207,32 +210,32 @@
       </label>
     </div>
 
-    </div>
+    <div id="checklists" style="display:none"></div>
+    <div id="production" style="display:none"></div>
 
-    <div id="checklists" class="card"></div>
-
-    <div class="card last">
-
-    <label class="lbl" for="notes">Notes <small>(optional)</small></label>
+    <label class="lbl" for="notes">Note <small>(optional)</small></label>
     <textarea id="notes" maxlength="500"></textarea>
 
-    <span class="lbl" id="photoLbl">Photo <small>(max 10 MB)</small></span>
-    <div class="photo drop">
-      <img id="preview" alt="Photo preview">
-      <div>
-        <input type="file" id="file" class="vh" accept="image/*">
-        <label class="filebtn" for="file" id="fileLabel">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
-          Take or choose photo
-        </label>
-        <div class="meta" id="fileMeta"></div>
-      </div>
+    <span class="lbl" id="photoLbl">Photo <small>(the date and time are added to it)</small></span>
+    <div class="cam" id="cam" hidden>
+      <video id="video" playsinline muted autoplay></video>
+      <img id="preview" alt="Your photo">
+      <div class="stampov" id="stampov" aria-hidden="true"></div>
+    </div>
+    <div class="camctl" id="camctl" hidden>
+      <button class="shutter" id="shutter" type="button" aria-label="Take photo"></button>
+    </div>
+    <div class="meta" id="fileMeta"></div>
+    <div class="camact">
+      <button class="filebtn" id="openCam" type="button">Open camera</button>
+      <button class="filebtn alt" id="retake" type="button" hidden>Retake</button>
+      <input type="file" id="file" class="vh" accept="image/*" capture="user">
+      <label class="filebtn alt" for="file" id="fileLabel" hidden>Use the phone camera app</label>
     </div>
 
     <div class="bar">
       <div class="msg" id="msg" role="status" aria-live="polite"></div>
       <button class="submit" id="btn" type="submit">Submit</button>
-    </div>
     </div>
   </form>
 </div>
@@ -280,29 +283,24 @@
     var o = document.createElement('option'); o.value = n; document.getElementById('names').appendChild(o);
   });
 
-  // Checklists + Total Production live in ONE slider; it is the only part of the form that moves
+  function $(id) { return document.getElementById(id); }
+
+  // Checklist box: the only part that moves. One checklist shows at a time and slides to the next when complete.
   var clWrap = document.getElementById('checklists');
-  var panels = [], dots = [], checklistPanels = [], cur = 0, advTimer = null;
-  var prWrap, prSec, prCount;
+  var panels = [], dots = [], idx = 0, advTimer = null;
 
   var bar = document.createElement('div'); bar.className = 'stepper-bar';
-  var stepLabel = document.createElement('span'); stepLabel.className = 'step-label'; stepLabel.textContent = 'Checklist';
+  var stepLabel = document.createElement('span'); stepLabel.className = 'step-label';
   var dotBox = document.createElement('div'); dotBox.className = 'dots';
   bar.appendChild(stepLabel); bar.appendChild(dotBox);
   var view = document.createElement('div'); view.className = 'cl-view';
   var track = document.createElement('div'); track.className = 'cl-track';
-  var empty = document.createElement('div'); empty.className = 'cl-empty';
-  empty.textContent = 'Choose Clock In or Clock Out to see your checklist.';
-  view.appendChild(track); view.appendChild(empty);
+  view.appendChild(track);
   clWrap.appendChild(bar); clWrap.appendChild(view);
 
-  function activeList() {
-    var a = currentAction();
-    return panels.filter(function (p) { return p._prod ? needsProduction(a) : needsChecklist(a); });
-  }
-  function isDone(p) {
-    if (p._prod) return Array.prototype.every.call(p.querySelectorAll('input'), function (i) { return /^\d+$/.test(i.value); });
-    return Array.prototype.every.call(p.querySelectorAll('input[type=checkbox]'), function (b) { return b.checked; });
+  function isDone(sec) {
+    var boxes = sec.querySelectorAll('input[type=checkbox]');
+    return Array.prototype.every.call(boxes, function (b) { return b.checked; });
   }
   function setCount(sec) {
     var boxes = sec.querySelectorAll('input[type=checkbox]'), n = 0;
@@ -310,48 +308,34 @@
     sec.querySelector('.cl-count').textContent = n + ' of ' + boxes.length;
     sec.classList.toggle('done', n === boxes.length);
   }
-  function render() {
-    var L = activeList(); cur = Math.max(0, Math.min(cur, L.length - 1));
-    panels.forEach(function (p) {
-      var on = L.indexOf(p) >= 0;
-      p.style.display = on ? '' : 'none';
-      if (on && p === L[cur]) p.removeAttribute('inert'); else p.setAttribute('inert', '');
-    });
-    track.style.display = L.length ? '' : 'none';
-    empty.style.display = L.length ? 'none' : 'flex';
-    track.style.transform = 'translateX(-' + (cur * 100) + '%)';
-    dots.forEach(function (d, k) {
-      var pos = L.indexOf(panels[k]);
-      d.hidden = pos < 0;
-      d.classList.toggle('cur', pos === cur);
-      d.classList.toggle('ok', pos >= 0 && pos !== cur && isDone(panels[k]));
-    });
-    stepLabel.textContent = L.length ? 'Step ' + (cur + 1) + ' of ' + L.length : 'Checklist';
-  }
-  function go(i) { cur = i; render(); }
-  function sizeView() {            // reserve the height of the tallest slide so nothing below ever moves
-    var h = 0, td = track.style.display; track.style.display = '';
-    panels.forEach(function (p) { var was = p.style.display; p.style.display = ''; h = Math.max(h, p.offsetHeight); p.style.display = was; });
-    track.style.display = td;
+  function sizeView() {            // lock height to the tallest checklist so nothing below moves
+    var h = 0;
+    panels.forEach(function (p) { h = Math.max(h, p.offsetHeight); });
     if (h) view.style.height = h + 'px';
+  }
+  function go(i) {
+    idx = Math.max(0, Math.min(panels.length - 1, i));
+    track.style.transform = 'translateX(-' + (idx * 100) + '%)';
+    panels.forEach(function (p, j) {
+      if (j === idx) p.removeAttribute('inert'); else p.setAttribute('inert', '');
+      p.setAttribute('aria-hidden', j === idx ? 'false' : 'true');
+    });
+    dots.forEach(function (d, j) {
+      d.classList.toggle('cur', j === idx);
+      d.classList.toggle('ok', j !== idx && isDone(panels[j]));
+    });
+    stepLabel.textContent = 'Checklist ' + (idx + 1) + ' of ' + panels.length;
   }
   function afterChange(sec) {
     setCount(sec); sec.classList.remove('invalid');
-    render();                      // refresh dots
+    var i = panels.indexOf(sec);
+    go(idx);                       // refresh dot states
     clearTimeout(advTimer);
-    var L = activeList();
-    if (L[cur] === sec && cur < L.length - 1 && isDone(sec)) {
+    if (i === idx && i < panels.length - 1 && isDone(sec)) {
       advTimer = setTimeout(function () {
-        var L2 = activeList();
-        if (L2[cur] === sec && isDone(sec)) go(cur + 1);
+        if (idx === i && isDone(sec)) go(i + 1);
       }, 350);                     // short pause so the last tick is seen
     }
-  }
-  function addDot(panel, label) {
-    var d = document.createElement('button'); d.type = 'button'; d.className = 'dot'; d.hidden = true;
-    d.setAttribute('aria-label', 'Go to ' + label);
-    d.addEventListener('click', function () { clearTimeout(advTimer); go(activeList().indexOf(panel)); });
-    dots.push(d); dotBox.appendChild(d);
   }
 
   CHECKLISTS.forEach(function (c, n) {
@@ -382,11 +366,20 @@
     });
     body.appendChild(all);
     sec.appendChild(head); sec.appendChild(body); track.appendChild(sec);
-    panels.push(sec); checklistPanels.push(sec); setCount(sec);
-    addDot(sec, 'checklist ' + (n + 1));
-  });
+    panels.push(sec); setCount(sec);
 
-  // Total Production (number of packs per courier) = last slide
+    var d = document.createElement('button'); d.type = 'button'; d.className = 'dot';
+    d.setAttribute('aria-label', 'Go to checklist ' + (n + 1));
+    d.addEventListener('click', function () { clearTimeout(advTimer); go(n); });
+    dots.push(d); dotBox.appendChild(d);
+  });
+  if (CHECKLISTS.length < 2) bar.style.display = 'none';
+  go(0);
+  window.addEventListener('resize', sizeView);
+
+  // Total Production: its own box under the checklist (number of packs per courier)
+  var prWrap = document.getElementById('production');
+  var prSec, prCount;
   function updatePacks() {
     var sum = 0, filled = 0;
     Array.prototype.forEach.call(prWrap.querySelectorAll('input'), function (i) {
@@ -396,7 +389,7 @@
     prSec.classList.toggle('done', filled === PRODUCTION.length);
   }
   (function () {
-    prSec = document.createElement('section'); prSec.className = 'cl'; prSec._prod = true; prWrap = prSec;
+    prSec = document.createElement('section'); prSec.className = 'cl'; prSec.style.marginTop = '16px';
     var head = document.createElement('div'); head.className = 'cl-head';
     var title = document.createElement('span'); title.className = 'cl-title'; title.textContent = 'Total Production';
     prCount = document.createElement('span'); prCount.className = 'cl-count';
@@ -417,12 +410,9 @@
       row.appendChild(q); row.appendChild(inp); grid.appendChild(row);
     });
     body.appendChild(cap); body.appendChild(grid);
-    prSec.appendChild(head); prSec.appendChild(body); track.appendChild(prSec);
-    panels.push(prSec); addDot(prSec, 'total production');
+    prSec.appendChild(head); prSec.appendChild(body); prWrap.appendChild(prSec);
     updatePacks();
   })();
-  window.addEventListener('resize', sizeView);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeView);
 
   function needsProduction(action) { return PRODUCTION_ACTIONS.indexOf(action) >= 0; }
   function needsChecklist(action) { return CHECKLIST_ACTIONS.indexOf(action) >= 0; }
@@ -431,16 +421,19 @@
     var a = currentAction();
     return a === 'IN' ? 'Submit Clock In' : a === 'OUT' ? 'Submit Clock Out' : 'Submit';
   }
-
+  // The checklist (and Total Production on Clock Out) only appear once Clock In / Clock Out is chosen
   function updateChecklistVisibility() {
-    formEl.setAttribute('data-action', currentAction() || '');
-    clearTimeout(advTimer); cur = 0; render();
+    var a = currentAction();
+    formEl.setAttribute('data-action', a || '');
+    clWrap.style.display = needsChecklist(a) ? 'block' : 'none';
+    if (needsChecklist(a)) sizeView();
+    prWrap.style.display = needsProduction(a) ? 'block' : 'none';
     if (!btn.disabled) btn.textContent = btnLabel();
   }
   Array.prototype.forEach.call(document.querySelectorAll('input[name=action]'), function (x) {
     x.addEventListener('change', updateChecklistVisibility);
   });
-  updateChecklistVisibility(); sizeView();
+  updateChecklistVisibility();
 
   function fmt(b) { return b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : (b / 1048576).toFixed(2) + ' MB'; }
 
@@ -448,29 +441,46 @@
     var m = document.getElementById('msg'); m.className = 'msg ' + cls; m.textContent = text; return m;
   }
 
-  // Shrink big phone photos so they fit under 10 MB
-  function compress(file) {
+  // Draws the Clock In / Out label and the date and time on the bottom of the photo, then shrinks it to fit under 10 MB
+  function drawStamp(ctx, w, h, lines) {
+    var fs = Math.max(14, Math.round(w * 0.03)), pad = Math.round(fs * 0.6), lh = Math.round(fs * 1.35);
+    var bh = pad * 2 + lh * lines.length;
+    ctx.fillStyle = 'rgba(0,0,0,0.58)'; ctx.fillRect(0, h - bh, w, bh);
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'top';
+    ctx.font = '600 ' + fs + 'px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+    lines.forEach(function (t, i) { ctx.fillText(t, pad, h - bh + pad + i * lh, w - pad * 2); });
+  }
+  function canvasToBlob(c) {
+    return new Promise(function (resolve, reject) {
+      var q = 0.85;
+      (function attempt() {
+        c.toBlob(function (blob) {
+          if (!blob) return reject(new Error('Could not process the image.'));
+          if (blob.size <= MAX || q <= 0.4) return resolve(blob);
+          q -= 0.15; attempt();
+        }, 'image/jpeg', q);
+      })();
+    });
+  }
+  function stampPhoto(file, lines) {
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
         var scale = Math.min(1, 1600 / Math.max(img.width, img.height));
         var c = document.createElement('canvas');
         c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        var ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        drawStamp(ctx, c.width, c.height, lines);
         URL.revokeObjectURL(url);
-        var q = 0.85;
-        (function attempt() {
-          c.toBlob(function (blob) {
-            if (!blob) return reject(new Error('Could not process the image.'));
-            if (blob.size <= MAX || q <= 0.4) return resolve(blob);
-            q -= 0.15; attempt();
-          }, 'image/jpeg', q);
-        })();
+        canvasToBlob(c).then(resolve, reject);
       };
       img.onerror = function () { reject(new Error('That file is not a readable image.')); };
       img.src = url;
     });
   }
+  var stampFmt = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', weekday: 'short', year: 'numeric', month: 'short',
+    day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
 
   function toBase64(blob) {
     return new Promise(function (resolve, reject) {
@@ -481,22 +491,107 @@
     });
   }
 
-  document.getElementById('file').addEventListener('change', async function (e) {
+  // ---------- live camera (front camera) with the watermark shown while framing ----------
+  var stream = null, stampTimer = null, timeOffset = 0;
+  function nowDate() { return new Date(Date.now() + timeOffset); } // phone clock corrected with the server time
+  function stampLines() {
+    var a = currentAction();
+    return [a === 'IN' ? 'Clock In' : a === 'OUT' ? 'Clock Out' : 'Attendance', stampFmt.format(nowDate())];
+  }
+  function paintStamp() {
+    var box = $('stampov'); box.textContent = '';
+    stampLines().forEach(function (t) { var d = document.createElement('div'); d.textContent = t; box.appendChild(d); });
+  }
+  function setPhotoUI(state) {
+    var live = state === 'live', done = state === 'done';
+    $('cam').hidden = !(live || done);
+    $('camctl').hidden = !live;
+    $('video').style.display = done ? 'none' : 'block';
+    $('preview').style.display = done ? 'block' : 'none';
+    $('stampov').style.display = live ? 'block' : 'none';
+    $('openCam').hidden = live || done;
+    $('retake').hidden = !done;
+    $('fileLabel').hidden = state !== 'fail';
+  }
+  function stopCam() {
+    clearInterval(stampTimer); stampTimer = null;
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    var v = $('video'); if (v) v.srcObject = null;
+  }
+  function camFail(text) { stopCam(); setPhotoUI('fail'); $('fileMeta').textContent = text; }
+  async function startCam() {
+    if (stream) return;
+    $('fileMeta').textContent = 'Opening the camera...'; setPhotoUI('idle');
+    $('cam').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return camFail('This browser cannot open the live camera. Use the phone camera app instead.');
+    }
+    var st;
+    try {
+      st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } } });
+    } catch (e) {
+      if (window.console) console.warn('camera', e && e.name, e && e.message);
+      return camFail(e && e.name === 'NotAllowedError'
+        ? 'The camera is blocked. Allow the camera for this app in your phone settings, then tap Open camera.'
+        : 'Could not open the camera. Tap Open camera to try again, or use the phone camera app.');
+    }
+    stream = st;
+    var v = $('video'); v.className = 'front'; v.srcObject = st;
+    try { await v.play(); } catch (e) {}
+    if (v.videoWidth) $('cam').style.aspectRatio = v.videoWidth + ' / ' + v.videoHeight; // frame what will be saved
+    setPhotoUI('live'); $('fileMeta').textContent = 'Front camera. Tap the round button to take the photo.';
+    paintStamp(); stampTimer = setInterval(paintStamp, 1000);
+  }
+  async function takePhoto() {
+    var v = $('video');
+    if (!stream || !v.videoWidth) return;
+    $('shutter').disabled = true;
+    try {
+      var scale = Math.min(1, 1600 / Math.max(v.videoWidth, v.videoHeight));
+      var c = document.createElement('canvas');
+      c.width = Math.round(v.videoWidth * scale); c.height = Math.round(v.videoHeight * scale);
+      var ctx = c.getContext('2d');
+      ctx.drawImage(v, 0, 0, c.width, c.height); // the saved photo is not mirrored
+      drawStamp(ctx, c.width, c.height, stampLines());
+      var blob = await canvasToBlob(c);
+      if (blob.size > MAX) throw new Error('Photo is still over 10 MB. Please take it again.');
+      await finishPhoto(blob);
+      stopCam();
+    } catch (err) {
+      showMsg(err.message, 'err');
+    }
+    $('shutter').disabled = false;
+  }
+  async function finishPhoto(blob) {
+    photo = { base64: await toBase64(blob), mimeType: blob.type || 'image/jpeg', size: blob.size };
+    var prev = $('preview'); prev.src = URL.createObjectURL(blob);
+    setPhotoUI('done');
+    $('fileMeta').textContent = fmt(blob.size);
+    $('msg').className = 'msg';
+  }
+  function resetPhoto() {
+    photo = null; stopCam(); $('file').value = ''; $('preview').removeAttribute('src');
+    $('fileMeta').textContent = ''; setPhotoUI('idle');
+  }
+  $('shutter').addEventListener('click', takePhoto);
+  $('openCam').addEventListener('click', startCam);
+  $('retake').addEventListener('click', function () { photo = null; $('file').value = ''; startCam(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && stream) { stopCam(); setPhotoUI('idle'); $('fileMeta').textContent = 'Tap Open camera to continue.'; }
+  });
+
+  // Fallback: the phone's own camera app (front camera), same watermark
+  $('file').addEventListener('change', async function (e) {
     var f = e.target.files[0]; photo = null;
-    var prev = document.getElementById('preview'), meta = document.getElementById('fileMeta');
-    prev.style.display = 'none'; meta.textContent = '';
     if (!f) return;
     if (!/^image\//.test(f.type)) { showMsg('Please choose an image file.', 'err'); return; }
     try {
-      meta.textContent = 'Processing...';
-      var blob = f.size <= MAX ? f : await compress(f);
-      if (blob.size > MAX) throw new Error('Photo is still over 10 MB. Please choose a smaller one.');
-      photo = { base64: await toBase64(blob), mimeType: blob.type || 'image/jpeg', size: blob.size };
-      prev.src = URL.createObjectURL(blob); prev.style.display = 'block';
-      meta.textContent = fmt(blob.size) + (blob !== f ? ' (resized from ' + fmt(f.size) + ')' : '');
-      document.getElementById('msg').className = 'msg';
+      $('fileMeta').textContent = 'Adding the date and time...';
+      var blob = await stampPhoto(f, stampLines());
+      if (blob.size > MAX) throw new Error('Photo is still over 10 MB. Please take it again.');
+      await finishPhoto(blob);
     } catch (err) {
-      meta.textContent = ''; showMsg(err.message, 'err');
+      $('fileMeta').textContent = ''; showMsg(err.message, 'err');
     }
   });
 
@@ -512,7 +607,7 @@
     var checklist = null;
     if (needsChecklist(action)) {
       checklist = {};
-      var secs = checklistPanels, firstBad = null;
+      var secs = clWrap.querySelectorAll('.cl'), firstBad = null;
       Array.prototype.forEach.call(secs, function (sec) {
         var ticked = [];
         Array.prototype.forEach.call(sec.querySelectorAll('input[type=checkbox]'), function (b, i) { if (b.checked) ticked.push(i); });
@@ -521,8 +616,8 @@
         if (!ticked.length && !firstBad) firstBad = sec;
       });
       if (firstBad) {
-        clearTimeout(advTimer);
-        go(activeList().indexOf(firstBad));
+        clearTimeout(advTimer); go(panels.indexOf(firstBad));
+        clWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return showMsg('Please tick at least one item in each checklist.', 'err');
       }
     }
@@ -538,11 +633,11 @@
         if (ok) production[inp.getAttribute('data-id')] = parseInt(v, 10); else if (!badP) badP = inp;
       });
       if (badP) {
-        clearTimeout(advTimer); go(activeList().indexOf(prSec)); badP.focus({ preventScroll: true });
+        badP.scrollIntoView({ behavior: 'smooth', block: 'center' }); badP.focus();
         return showMsg('Enter the number of packs for each courier (0 if none).', 'err');
       }
     }
-    if (!photo) return showMsg('Please attach a photo.', 'err');
+    if (!photo) return showMsg('Take your photo to continue.', 'err');
 
     btn.disabled = true; btn.textContent = 'Saving...';
     var payload = { name: name, email: email, designation: designation, action: action,
@@ -560,17 +655,16 @@
         var m = showMsg(r.name + ': ' + (r.action === 'IN' ? 'Clock In' : 'Clock Out') +
                         ' saved at ' + r.time + ' on ' + r.date + '.', 'ok');
         if (r.flag) { var w = document.createElement('div'); w.className = 'warn'; w.textContent = 'Note: ' + r.flag; m.appendChild(w); }
-        photo = null; document.getElementById('file').value = '';
-        document.getElementById('preview').style.display = 'none';
-        document.getElementById('fileMeta').textContent = '';
+        resetPhoto();
         document.getElementById('notes').value = '';
         Array.prototype.forEach.call(clWrap.querySelectorAll('input[type=checkbox]'), function (b) { b.checked = false; });
         Array.prototype.forEach.call(clWrap.querySelectorAll('.cl-all'), function (b) { b.textContent = 'Select all'; });
-        checklistPanels.forEach(setCount);
+        Array.prototype.forEach.call(clWrap.querySelectorAll('.cl'), setCount);
         Array.prototype.forEach.call(prWrap.querySelectorAll('input'), function (b) { b.value = ''; });
         updatePacks();
         document.querySelectorAll('input[name=action]').forEach(function (x) { x.checked = false; });
         btn.disabled = false;
+        clearTimeout(advTimer); go(0);
         updateChecklistVisibility();
       })
       .catch(function (err) {
@@ -584,12 +678,21 @@
   var cfg = null;
   function loadCfg() { try { return JSON.parse(localStorage.getItem('att.cfg')); } catch (e) { return null; } }
   function storeCfg(v) { try { localStorage.setItem('att.cfg', JSON.stringify(v)); } catch (e) {} }
+  function isInstalled() {
+    return window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  }
+  function parseLink(text) {
+    var i = String(text || '').indexOf('#');
+    var h = new URLSearchParams(i >= 0 ? String(text).slice(i + 1) : '');
+    return h.get('u') && h.get('t') ? { u: h.get('u'), t: h.get('t') } : null;
+  }
   function readHash() {
-    var h = new URLSearchParams(location.hash.slice(1));
-    if (h.get('u') && h.get('t')) {
-      storeCfg({ u: h.get('u'), t: h.get('t') });
-      history.replaceState(null, '', location.pathname + location.search); // remove the token from the address bar
-    }
+    var c = parseLink(location.hash);
+    if (!c) return;
+    storeCfg(c);
+    // iPhone installs the exact address you were on, and the installed app keeps its own storage.
+    // So the link stays in the address bar until the app is installed, then it is removed.
+    if (isInstalled()) history.replaceState(null, '', location.pathname + location.search);
   }
   async function api(body) {
     var res;
@@ -606,7 +709,18 @@
     var b = document.getElementById('boot'); b.textContent = '';
     var h = document.createElement('h2'); h.textContent = title; b.appendChild(h);
     var p = document.createElement('p'); p.textContent = text; b.appendChild(p);
-    if (retry) { var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Try again'; bt.addEventListener('click', start); b.appendChild(bt); }
+    if (retry === 'paste') {
+      var ta = document.createElement('textarea'); ta.id = 'pasteLink'; ta.rows = 4; ta.placeholder = 'Paste the app link here';
+      ta.style.cssText = 'width:100%;margin-top:12px;font-size:16px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--field);color:inherit';
+      b.appendChild(ta);
+      var pb = document.createElement('button'); pb.type = 'button'; pb.textContent = 'Connect';
+      pb.addEventListener('click', function () {
+        var c = parseLink(ta.value);
+        if (!c) { p.textContent = 'That is not the full app link. Copy the whole link from the sheet and paste it again.'; return; }
+        storeCfg(c); start();
+      });
+      b.appendChild(pb);
+    } else if (retry) { var bt = document.createElement('button'); bt.type = 'button'; bt.textContent = 'Try again'; bt.addEventListener('click', start); b.appendChild(bt); }
   }
   var booted = false;
   function apply(c) {
@@ -618,9 +732,10 @@
   }
   async function start() {
     readHash(); cfg = loadCfg();
-    if (!cfg) return bootMsg('Open the app link', 'Ask your admin for the app link (Payroll > Show app link for phones in the sheet) and open it once on this phone.');
+    if (!cfg) return bootMsg('Open the app link', 'Ask your admin for the app link (Payroll > Show app link for phones in the sheet) and open it once on this phone. If you installed the app first, paste the link below.', 'paste');
     try {
       var r = await api({ api: 'config' });
+      if (r.config.serverNow) timeOffset = r.config.serverNow - Date.now();
       try { localStorage.setItem('att.conf', JSON.stringify(r.config)); } catch (e) {}
       apply(r.config);
     } catch (e) {
