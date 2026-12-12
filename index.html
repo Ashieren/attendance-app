@@ -127,6 +127,8 @@
   .cam video, .cam img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
   .cam img { display:none; }
   .cam video.front { transform:scaleX(-1); }
+  .camctl .side { min-width:84px; }
+  .filebtn.ghost { background:transparent; color:var(--text); box-shadow:inset 0 0 0 2px var(--text); }
   .stampov { position:absolute; left:0; right:0; bottom:0; padding:10px 12px; background:rgba(0,0,0,.58); color:#fff;
              font-weight:600; font-size:clamp(12px,3.4vw,16px); line-height:1.4; pointer-events:none; }
   .stampov div { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -223,7 +225,9 @@
       <div class="stampov" id="stampov" aria-hidden="true"></div>
     </div>
     <div class="camctl" id="camctl" hidden>
+      <button class="filebtn ghost side" id="camCancel" type="button">Cancel</button>
       <button class="shutter" id="shutter" type="button" aria-label="Take photo"></button>
+      <button class="filebtn ghost side" id="camFlip" type="button">Flip camera</button>
     </div>
     <div class="meta" id="fileMeta"></div>
     <div class="camact">
@@ -491,12 +495,12 @@
     });
   }
 
-  // ---------- live camera (front camera) with the watermark shown while framing ----------
-  var stream = null, stampTimer = null, timeOffset = 0;
+  // ---------- live camera (front or back, flip button) with the watermark shown while framing ----------
+  var stream = null, stampTimer = null, timeOffset = 0, facing = 'user';
   function nowDate() { return new Date(Date.now() + timeOffset); } // phone clock corrected with the server time
   function stampLines() {
     var a = currentAction();
-    return [a === 'IN' ? 'Clock In' : a === 'OUT' ? 'Clock Out' : 'Attendance', stampFmt.format(nowDate())];
+    return [a === 'OUT' ? 'Clock Out' : 'Clock In', stampFmt.format(nowDate())];
   }
   function paintStamp() {
     var box = $('stampov'); box.textContent = '';
@@ -521,6 +525,8 @@
   function camFail(text) { stopCam(); setPhotoUI('fail'); $('fileMeta').textContent = text; }
   async function startCam() {
     if (stream) return;
+    if (!currentAction()) { setPhotoUI('idle'); $('fileMeta').textContent = ''; showMsg('Choose Clock In or Clock Out first, then open the camera.', 'err'); return; }
+    $('file').setAttribute('capture', facing === 'user' ? 'user' : 'environment');
     $('fileMeta').textContent = 'Opening the camera...'; setPhotoUI('idle');
     $('cam').scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -528,7 +534,7 @@
     }
     var st;
     try {
-      st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } } });
+      st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 1280 } } });
     } catch (e) {
       if (window.console) console.warn('camera', e && e.name, e && e.message);
       return camFail(e && e.name === 'NotAllowedError'
@@ -536,10 +542,13 @@
         : 'Could not open the camera. Tap Open camera to try again, or use the phone camera app.');
     }
     stream = st;
-    var v = $('video'); v.className = 'front'; v.srcObject = st;
+    var v = $('video');
+    var ts = st.getVideoTracks()[0], fm = ts && ts.getSettings ? ts.getSettings().facingMode : '';
+    var isFront = fm ? fm === 'user' : facing === 'user';
+    v.className = isFront ? 'front' : ''; v.srcObject = st;
     try { await v.play(); } catch (e) {}
     if (v.videoWidth) $('cam').style.aspectRatio = v.videoWidth + ' / ' + v.videoHeight; // frame what will be saved
-    setPhotoUI('live'); $('fileMeta').textContent = 'Front camera. Tap the round button to take the photo.';
+    setPhotoUI('live'); $('fileMeta').textContent = (isFront ? 'Front camera' : 'Back camera') + '. Tap the round button to take the photo.';
     paintStamp(); stampTimer = setInterval(paintStamp, 1000);
   }
   async function takePhoto() {
@@ -574,8 +583,19 @@
     $('fileMeta').textContent = ''; setPhotoUI('idle');
   }
   $('shutter').addEventListener('click', takePhoto);
+  $('camCancel').addEventListener('click', function () { stopCam(); setPhotoUI('idle'); $('fileMeta').textContent = ''; });
+  $('camFlip').addEventListener('click', function () {
+    facing = facing === 'user' ? 'environment' : 'user';
+    stopCam(); startCam();
+  });
+  // The watermark says Clock In / Clock Out, so a photo taken for one must not be reused for the other
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=action]'), function (r) {
+    r.addEventListener('change', function () {
+      if (photo) { resetPhoto(); $('fileMeta').textContent = 'Photo removed because you changed Clock In / Clock Out. Please take it again.'; }
+    });
+  });
   $('openCam').addEventListener('click', startCam);
-  $('retake').addEventListener('click', function () { photo = null; $('file').value = ''; startCam(); });
+  $('retake').addEventListener('click', function () { photo = null; $('file').value = ''; $('fileMeta').textContent = ''; startCam(); });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden && stream) { stopCam(); setPhotoUI('idle'); $('fileMeta').textContent = 'Tap Open camera to continue.'; }
   });
@@ -584,6 +604,7 @@
   $('file').addEventListener('change', async function (e) {
     var f = e.target.files[0]; photo = null;
     if (!f) return;
+    if (!currentAction()) { e.target.value = ''; showMsg('Choose Clock In or Clock Out first.', 'err'); return; }
     if (!/^image\//.test(f.type)) { showMsg('Please choose an image file.', 'err'); return; }
     try {
       $('fileMeta').textContent = 'Adding the date and time...';
